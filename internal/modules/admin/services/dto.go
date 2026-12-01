@@ -1,38 +1,42 @@
+
 package services
 
 import "time"
 
 type Servico struct {
+	ID        uint64    `json:"id"`
+	Nome      string    `json:"nome"`
+	Descricao *string   `json:"descricao"`
+	Img       *string   `json:"img"`
+	Status    string    `json:"status"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+type ServicoSalao struct {
 	ID             uint64    `json:"id"`
+	SalaoServicoID uint64    `json:"salao_servico_id"`
 	Nome           string    `json:"nome"`
 	Descricao      *string   `json:"descricao"`
+	Img            *string   `json:"img"`
+	Preco          float64   `json:"preco"`
+	DuracaoMinutos uint      `json:"duracao_minutos"`
 	Status         string    `json:"status"`
+	Selecionado    bool      `json:"selecionado"`
 	CreatedAt      time.Time `json:"created_at"`
 	UpdatedAt      time.Time `json:"updated_at"`
 }
 
-type ServicoSalao struct {
-	ID              uint64    `json:"id"`
-	SalaoServicoID  uint64    `json:"salao_servico_id"`
-	Nome            string    `json:"nome"`
-	Descricao       *string   `json:"descricao"`
-	Preco           float64   `json:"preco"`
-	DuracaoMinutos  uint      `json:"duracao_minutos"`
-	Status          string    `json:"status"`
-	Selecionado     bool      `json:"selecionado"`
-	CreatedAt       time.Time `json:"created_at"`
-	UpdatedAt       time.Time `json:"updated_at"`
-}
-
 type ServicoProfissionalItem struct {
-	ID              uint64  `json:"id"`
-	SalaoServicoID  uint64  `json:"salao_servico_id"`
-	Nome            string  `json:"nome"`
-	Descricao       *string `json:"descricao"`
-	Preco           float64 `json:"preco"`
-	DuracaoMinutos  uint    `json:"duracao_minutos"`
-	Status          string  `json:"status"`
-	Selecionado     bool    `json:"selecionado"`
+	ID             uint64  `json:"id"`
+	SalaoServicoID uint64  `json:"salao_servico_id"`
+	Nome           string  `json:"nome"`
+	Descricao      *string `json:"descricao"`
+	Img            *string `json:"img"`
+	Preco          float64 `json:"preco"`
+	DuracaoMinutos uint    `json:"duracao_minutos"`
+	Status         string  `json:"status"`
+	Selecionado    bool    `json:"selecionado"`
 }
 
 type Profissional struct {

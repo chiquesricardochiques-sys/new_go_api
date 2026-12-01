@@ -16,22 +16,52 @@ func NewHandler(service *Service) *Handler {
 	}
 }
 
+func responderJSON(
+	w http.ResponseWriter,
+	status int,
+	data any,
+) {
+	w.Header().Set(
+		"Content-Type",
+		"application/json; charset=utf-8",
+	)
+
+	w.WriteHeader(status)
+
+	_ = json.NewEncoder(w).Encode(data)
+}
+
+// ============================================================
+// HOME
+// ============================================================
+
 func (h *Handler) Home(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
-	w.Header().Set(
-		"Content-Type",
-		"application/json",
-	)
+
+	if r.Method != http.MethodPost {
+		responderJSON(
+			w,
+			http.StatusMethodNotAllowed,
+			map[string]any{
+				"success": false,
+				"message": "Método não permitido.",
+			},
+		)
+		return
+	}
 
 	var req HomeRequest
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(
+		responderJSON(
 			w,
-			`{"success":false,"message":"JSON inválido."}`,
 			http.StatusBadRequest,
+			map[string]any{
+				"success": false,
+				"message": "JSON inválido.",
+			},
 		)
 		return
 	}
@@ -44,9 +74,10 @@ func (h *Handler) Home(
 	if err != nil {
 		switch {
 		case errors.Is(err, ErrDadosInvalidos):
-			w.WriteHeader(http.StatusBadRequest)
 
-			_ = json.NewEncoder(w).Encode(
+			responderJSON(
+				w,
+				http.StatusBadRequest,
 				map[string]any{
 					"success": false,
 					"message": "salao_id é obrigatório.",
@@ -54,9 +85,10 @@ func (h *Handler) Home(
 			)
 
 		case errors.Is(err, ErrSalaoNaoEncontrado):
-			w.WriteHeader(http.StatusNotFound)
 
-			_ = json.NewEncoder(w).Encode(
+			responderJSON(
+				w,
+				http.StatusNotFound,
 				map[string]any{
 					"success": false,
 					"message": "Salão não encontrado ou inativo.",
@@ -64,9 +96,10 @@ func (h *Handler) Home(
 			)
 
 		default:
-			w.WriteHeader(http.StatusInternalServerError)
 
-			_ = json.NewEncoder(w).Encode(
+			responderJSON(
+				w,
+				http.StatusInternalServerError,
 				map[string]any{
 					"success": false,
 					"message": "Erro interno ao carregar a Home.",
@@ -77,9 +110,9 @@ func (h *Handler) Home(
 		return
 	}
 
-	w.WriteHeader(http.StatusOK)
-
-	_ = json.NewEncoder(w).Encode(
+	responderJSON(
+		w,
+		http.StatusOK,
 		HomeResponse{
 			Success: true,
 			Data:    data,

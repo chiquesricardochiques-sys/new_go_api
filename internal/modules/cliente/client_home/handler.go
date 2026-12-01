@@ -1,3 +1,4 @@
+
 package client_home
 
 import (
@@ -85,7 +86,7 @@ func (h *Handler) Home(
 					"success": false,
 					"message": "Erro interno ao carregar a Home do cliente.",
 				},
-			)
+			 )
 		}
 
 		return

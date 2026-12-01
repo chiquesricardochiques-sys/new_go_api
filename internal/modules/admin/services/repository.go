@@ -1,3 +1,4 @@
+
 package services
 
 import (
@@ -30,6 +31,7 @@ func (r *Repository) ListGlobalServices(
 			id,
 			nome,
 			descricao,
+			img,
 			status,
 			created_at,
 			updated_at
@@ -53,6 +55,7 @@ func (r *Repository) ListGlobalServices(
 			&servico.ID,
 			&servico.Nome,
 			&servico.Descricao,
+			&servico.Img,
 			&servico.Status,
 			&servico.CreatedAt,
 			&servico.UpdatedAt,
@@ -85,6 +88,7 @@ func (r *Repository) ListSalonServices(
 			COALESCE(ss.id, 0) AS salao_servico_id,
 			s.nome,
 			s.descricao,
+			s.img,
 			COALESCE(ss.preco, 0) AS preco,
 			COALESCE(ss.duracao_minutos, 0) AS duracao_minutos,
 			COALESCE(ss.status, 'inativo') AS status,
@@ -121,6 +125,7 @@ func (r *Repository) ListSalonServices(
 			&item.SalaoServicoID,
 			&item.Nome,
 			&item.Descricao,
+			&item.Img,
 			&item.Preco,
 			&item.DuracaoMinutos,
 			&item.Status,
@@ -155,6 +160,7 @@ func (r *Repository) GetSalonService(
 			ss.id,
 			s.nome,
 			s.descricao,
+			s.img,
 			ss.preco,
 			ss.duracao_minutos,
 			ss.status,
@@ -184,6 +190,7 @@ func (r *Repository) GetSalonService(
 		&item.SalaoServicoID,
 		&item.Nome,
 		&item.Descricao,
+		&item.Img,
 		&item.Preco,
 		&item.DuracaoMinutos,
 		&item.Status,
@@ -440,8 +447,7 @@ func (r *Repository) ListProfessionalsByService(
 // SERVIÇOS DO PROFISSIONAL
 // ============================================================
 
-// Checklist:
-// retorna todos os serviços ativos do salão,
+// Retorna todos os serviços ativos do salão,
 // marcando Selecionado=true quando o profissional possui o vínculo.
 func (r *Repository) ListProfessionalServices(
 	ctx context.Context,
@@ -455,6 +461,7 @@ func (r *Repository) ListProfessionalServices(
 			ss.id,
 			s.nome,
 			s.descricao,
+			s.img,
 			ss.preco,
 			ss.duracao_minutos,
 			ss.status,
@@ -500,6 +507,7 @@ func (r *Repository) ListProfessionalServices(
 			&item.SalaoServicoID,
 			&item.Nome,
 			&item.Descricao,
+			&item.Img,
 			&item.Preco,
 			&item.DuracaoMinutos,
 			&item.Status,
@@ -533,6 +541,7 @@ func (r *Repository) ListLinkedProfessionalServices(
 			ss.id,
 			s.nome,
 			s.descricao,
+			s.img,
 			ss.preco,
 			ss.duracao_minutos,
 			ss.status,
@@ -574,6 +583,7 @@ func (r *Repository) ListLinkedProfessionalServices(
 			&item.SalaoServicoID,
 			&item.Nome,
 			&item.Descricao,
+			&item.Img,
 			&item.Preco,
 			&item.DuracaoMinutos,
 			&item.Status,
