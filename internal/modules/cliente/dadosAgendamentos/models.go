@@ -40,6 +40,7 @@ type ServicoDados struct {
 	Subtotal       float64 `json:"subtotal"`
 }
 
+
 type AgendamentoDados struct {
 	ID             int64             `json:"id"`
 	Status         string            `json:"status"`
@@ -49,6 +50,7 @@ type AgendamentoDados struct {
 	Hora           string            `json:"hora"`
 	HoraFim        string            `json:"hora_fim"`
 	DuracaoMinutos int               `json:"duracao_minutos"`
+	UsaHorarios    bool              `json:"usa_horarios"`
 	Profissional   ProfissionalDados `json:"profissional"`
 	Salao          SalaoDados        `json:"salao"`
 	Servicos       []ServicoDados    `json:"servicos"`
@@ -56,6 +58,7 @@ type AgendamentoDados struct {
 	Observacao     string            `json:"observacao"`
 	CriadoEm       string            `json:"criado_em"`
 }
+
 
 type DadosResponse struct {
 	Success bool               `json:"success"`

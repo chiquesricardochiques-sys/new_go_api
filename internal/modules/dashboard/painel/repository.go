@@ -95,6 +95,7 @@ func (r *Repository) BuscarProfissionais(
 //   - agendamento feito pelo site/app: auth_user_id preenchido
 //     (telefone vem do vínculo, se não houver nome_cliente);
 //   - agendamento avulso: nome_cliente e telefone_cliente da própria linha.
+
 func (r *Repository) ListarAgendamentos(
 	ctx context.Context,
 	salaoID int64,
@@ -110,6 +111,7 @@ func (r *Repository) ListarAgendamentos(
 				'%H:%i'
 			),
 			a.duracao_minutos,
+			COALESCE(a.usa_horarios, 1),
 			a.status,
 			a.observacao,
 			a.profissional_id,
@@ -157,6 +159,7 @@ func (r *Repository) ListarAgendamentos(
 			hora           string
 			horaFim        string
 			duracaoMinutos int
+			usaHorarios    bool
 			status         string
 			observacao     sql.NullString
 			profissionalID int64
@@ -175,6 +178,7 @@ func (r *Repository) ListarAgendamentos(
 			&hora,
 			&horaFim,
 			&duracaoMinutos,
+			&usaHorarios,
 			&status,
 			&observacao,
 			&profissionalID,
@@ -198,6 +202,7 @@ func (r *Repository) ListarAgendamentos(
 				Hora:           hora,
 				HoraFim:        horaFim,
 				DuracaoMinutos: duracaoMinutos,
+				UsaHorarios:    usaHorarios,
 				Status:         status,
 				ProfissionalID: profissionalID,
 				Profissional:   profissional,
@@ -232,6 +237,7 @@ func (r *Repository) ListarAgendamentos(
 
 	return agendamentos, nil
 }
+
 
 func montarCliente(
 	authUserID sql.NullInt64,

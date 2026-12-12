@@ -123,11 +123,16 @@ func (s *Service) Buscar(
 	dados.DiaSemana =
 		nomeDiaSemana(dados.Data)
 
-	dados.HoraFim =
-		calcularHoraFim(
+	
+	dados.HoraFim = ""
+
+	if dados.UsaHorarios {
+		dados.HoraFim = calcularHoraFim(
 			dados.Hora,
 			dados.DuracaoMinutos,
 		)
+	}
+
 
 	return dados, nil
 }

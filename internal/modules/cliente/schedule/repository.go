@@ -686,6 +686,193 @@ func (r *Repository) BuscarServicosSelecionados(
 	return servicos, duracaoTotal, nil
 }
 
+// func (r *Repository) CriarAgendamento(
+// 	ctx context.Context,
+// 	req AgendarRequest,
+// 	authUserID int64,
+// 	servicos []Servico,
+// 	horaMarcada time.Time,
+// 	duracaoMinutos int,
+// ) (int64, error) {
+// 	tx, err := r.db.BeginTx(
+// 		ctx,
+// 		&sql.TxOptions{},
+// 	)
+// 	if err != nil {
+// 		return 0, err
+// 	}
+
+// 	defer func() {
+// 		_ = tx.Rollback()
+// 	}()
+
+// 	// Confere novamente o profissional dentro da transação.
+// 	const profissionalQuery = `
+// 		SELECT id
+// 		FROM profissionais
+// 		WHERE id = ?
+// 		  AND salao_id = ?
+// 		  AND status = 'ativo'
+// 		  AND deleted_at IS NULL
+// 		LIMIT 1
+// 	`
+
+// 	var profissionalID int64
+
+// 	err = tx.QueryRowContext(
+// 		ctx,
+// 		profissionalQuery,
+// 		req.ProfissionalID,
+// 		req.SalaoID,
+// 	).Scan(&profissionalID)
+
+// 	if errors.Is(err, sql.ErrNoRows) {
+// 		return 0, ErrProfissionalNaoEncontrado
+// 	}
+
+// 	if err != nil {
+// 		return 0, err
+// 	}
+
+// 	// Horário marcado e fim calculado, como texto (sem conversão de fuso).
+// 	inicioTexto := horaMarcada.Format(layoutDataHora)
+
+// 	fimTexto := horaMarcada.
+// 		Add(time.Duration(duracaoMinutos) * time.Minute).
+// 		Format(layoutDataHora)
+
+// 	// Conflito real de intervalo:
+// 	// existente = [hora_marcada, hora_marcada + duracao_minutos)
+// 	const conflitoQuery = `
+// 		SELECT id
+// 		FROM agendamentos
+// 		WHERE salao_id = ?
+// 		  AND profissional_id = ?
+// 		  AND status IN (
+// 		      'pendente',
+// 		      'confirmado'
+// 		  )
+// 		  AND hora_marcada < ?
+// 		  AND DATE_ADD(hora_marcada, INTERVAL duracao_minutos MINUTE) > ?
+// 		LIMIT 1
+// 		FOR UPDATE
+// 	`
+
+// 	var conflitoID int64
+
+// 	err = tx.QueryRowContext(
+// 		ctx,
+// 		conflitoQuery,
+// 		req.SalaoID,
+// 		req.ProfissionalID,
+// 		fimTexto,
+// 		inicioTexto,
+// 	).Scan(&conflitoID)
+
+// 	if err == nil {
+// 		return 0, ErrHorarioIndisponivel
+// 	}
+
+// 	if !errors.Is(err, sql.ErrNoRows) {
+// 		return 0, err
+// 	}
+
+// 	observacao := req.Observacao
+
+// 	// hora_marcada    = data e hora escolhidas pelo cliente
+// 	// duracao_minutos = soma da duração dos serviços escolhidos
+// 	//
+// 	// inicio/fim ainda são NOT NULL e outros módulos (agenda do profissional,
+// 	// meus agendamentos, histórico) ainda leem essas colunas: por enquanto
+// 	// recebem o mesmo intervalo, como espelho.
+// 	const insertQuery = `
+// 		INSERT INTO agendamentos (
+// 			salao_id,
+// 			profissional_id,
+// 			auth_user_id,
+// 			nome_cliente,
+// 			telefone_cliente,
+// 			hora_marcada,
+// 			duracao_minutos,
+// 			inicio,
+// 			fim,
+// 			status,
+// 			observacao
+// 		)
+// 		VALUES (
+// 			?, ?, ?, ?, ?, ?, ?, ?, ?, 'pendente', ?
+// 		)
+// 	`
+
+// 	result, err := tx.ExecContext(
+// 		ctx,
+// 		insertQuery,
+// 		req.SalaoID,
+// 		req.ProfissionalID,
+// 		authUserID,
+// 		req.NomeCliente,
+// 		req.TelefoneCliente,
+// 		inicioTexto,
+// 		duracaoMinutos,
+// 		inicioTexto,
+// 		fimTexto,
+// 		observacao,
+// 	)
+
+// 	if err != nil {
+// 		return 0, err
+// 	}
+
+// 	agendamentoID, err := result.LastInsertId()
+// 	if err != nil {
+// 		return 0, err
+// 	}
+
+// 	const snapshotQuery = `
+// 		INSERT INTO servico_por_agendamento (
+// 			agendamento_id,
+// 			servico_id,
+// 			nome_servico_snapshot,
+// 			preco_unitario,
+// 			duracao_minutos,
+// 			quantidade
+// 		)
+// 		VALUES (
+// 			?,
+// 			?,
+// 			?,
+// 			?,
+// 			?,
+// 			1
+// 		)
+// 	`
+
+// 	for _, servico := range servicos {
+// 		_, err = tx.ExecContext(
+// 			ctx,
+// 			snapshotQuery,
+// 			agendamentoID,
+// 			servico.ID,
+// 			servico.Nome,
+// 			servico.Preco,
+// 			servico.DuracaoMinutos,
+// 		)
+
+// 		if err != nil {
+// 			return 0, err
+// 		}
+// 	}
+
+// 	if err := tx.Commit(); err != nil {
+// 		return 0, err
+// 	}
+
+// 	return agendamentoID, nil
+// }
+
+
+
+
 func (r *Repository) CriarAgendamento(
 	ctx context.Context,
 	req AgendarRequest,
@@ -693,6 +880,7 @@ func (r *Repository) CriarAgendamento(
 	servicos []Servico,
 	horaMarcada time.Time,
 	duracaoMinutos int,
+	usaHorarios bool,
 ) (int64, error) {
 	tx, err := r.db.BeginTx(
 		ctx,
@@ -706,7 +894,7 @@ func (r *Repository) CriarAgendamento(
 		_ = tx.Rollback()
 	}()
 
-	// Confere novamente o profissional dentro da transação.
+	// Confere novamente se o profissional existe.
 	const profissionalQuery = `
 		SELECT id
 		FROM profissionais
@@ -734,57 +922,59 @@ func (r *Repository) CriarAgendamento(
 		return 0, err
 	}
 
-	// Horário marcado e fim calculado, como texto (sem conversão de fuso).
+	// Horário e fim calculados.
 	inicioTexto := horaMarcada.Format(layoutDataHora)
 
 	fimTexto := horaMarcada.
 		Add(time.Duration(duracaoMinutos) * time.Minute).
 		Format(layoutDataHora)
 
-	// Conflito real de intervalo:
-	// existente = [hora_marcada, hora_marcada + duracao_minutos)
-	const conflitoQuery = `
-		SELECT id
-		FROM agendamentos
-		WHERE salao_id = ?
-		  AND profissional_id = ?
-		  AND status IN (
-		      'pendente',
-		      'confirmado'
-		  )
-		  AND hora_marcada < ?
-		  AND DATE_ADD(hora_marcada, INTERVAL duracao_minutos MINUTE) > ?
-		LIMIT 1
-		FOR UPDATE
-	`
+	// Só verifica conflitos quando o profissional
+	// trabalha com horários fixos.
+	if usaHorarios {
+		const conflitoQuery = `
+			SELECT id
+			FROM agendamentos
+			WHERE salao_id = ?
+			  AND profissional_id = ?
+			  AND status IN (
+			      'pendente',
+			      'confirmado'
+			  )
+			  AND COALESCE(usa_horarios, 1) = 1
+			  AND hora_marcada < ?
+			  AND DATE_ADD(
+			      hora_marcada,
+			      INTERVAL duracao_minutos MINUTE
+			  ) > ?
+			LIMIT 1
+			FOR UPDATE
+		`
 
-	var conflitoID int64
+		var conflitoID int64
 
-	err = tx.QueryRowContext(
-		ctx,
-		conflitoQuery,
-		req.SalaoID,
-		req.ProfissionalID,
-		fimTexto,
-		inicioTexto,
-	).Scan(&conflitoID)
+		err = tx.QueryRowContext(
+			ctx,
+			conflitoQuery,
+			req.SalaoID,
+			req.ProfissionalID,
+			fimTexto,
+			inicioTexto,
+		).Scan(&conflitoID)
 
-	if err == nil {
-		return 0, ErrHorarioIndisponivel
-	}
+		if err == nil {
+			return 0, ErrHorarioIndisponivel
+		}
 
-	if !errors.Is(err, sql.ErrNoRows) {
-		return 0, err
+		if !errors.Is(err, sql.ErrNoRows) {
+			return 0, err
+		}
 	}
 
 	observacao := req.Observacao
 
-	// hora_marcada    = data e hora escolhidas pelo cliente
-	// duracao_minutos = soma da duração dos serviços escolhidos
-	//
-	// inicio/fim ainda são NOT NULL e outros módulos (agenda do profissional,
-	// meus agendamentos, histórico) ainda leem essas colunas: por enquanto
-	// recebem o mesmo intervalo, como espelho.
+	// Salva também usa_horarios no próprio agendamento.
+	// Assim, cada agendamento mantém sua configuração original.
 	const insertQuery = `
 		INSERT INTO agendamentos (
 			salao_id,
@@ -794,13 +984,14 @@ func (r *Repository) CriarAgendamento(
 			telefone_cliente,
 			hora_marcada,
 			duracao_minutos,
+			usa_horarios,
 			inicio,
 			fim,
 			status,
 			observacao
 		)
 		VALUES (
-			?, ?, ?, ?, ?, ?, ?, ?, ?, 'pendente', ?
+			?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pendente', ?
 		)
 	`
 
@@ -814,6 +1005,7 @@ func (r *Repository) CriarAgendamento(
 		req.TelefoneCliente,
 		inicioTexto,
 		duracaoMinutos,
+		usaHorarios,
 		inicioTexto,
 		fimTexto,
 		observacao,
@@ -828,6 +1020,7 @@ func (r *Repository) CriarAgendamento(
 		return 0, err
 	}
 
+	// Salva os serviços vinculados ao agendamento.
 	const snapshotQuery = `
 		INSERT INTO servico_por_agendamento (
 			agendamento_id,
@@ -837,14 +1030,7 @@ func (r *Repository) CriarAgendamento(
 			duracao_minutos,
 			quantidade
 		)
-		VALUES (
-			?,
-			?,
-			?,
-			?,
-			?,
-			1
-		)
+		VALUES (?, ?, ?, ?, ?, 1)
 	`
 
 	for _, servico := range servicos {
@@ -869,6 +1055,7 @@ func (r *Repository) CriarAgendamento(
 
 	return agendamentoID, nil
 }
+
 
 
 

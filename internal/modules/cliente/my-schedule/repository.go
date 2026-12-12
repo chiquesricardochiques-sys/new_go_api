@@ -20,6 +20,7 @@ func NewRepository(db *sql.DB) *Repository {
 // LISTAR AGENDAMENTOS GLOBAIS
 // ============================================================
 
+
 func (r *Repository) ListarAgendamentos(
 	ctx context.Context,
 	authUserID int64,
@@ -33,6 +34,7 @@ func (r *Repository) ListarAgendamentos(
 			a.id,
 			DATE_FORMAT(a.hora_marcada, '%Y-%m-%d %H:%i:%s'),
 			a.duracao_minutos,
+			COALESCE(a.usa_horarios, 1),
 			a.status,
 			a.observacao,
 			p.nome,
@@ -125,23 +127,25 @@ func (r *Repository) ListarAgendamentos(
 	for rows.Next() {
 
 		var (
-			id                 int64
-			inicioStr           string
-			duracaoMinutos     int
-			st                  string
-			observacao          sql.NullString
-			profissional        string
-			nomeSalao          string
-			servicoNome         string
-			servicoPreco       float64
-			servicoDuracao     int
-			servicoQuantidade  int
+			id                int64
+			inicioStr         string
+			duracaoMinutos    int
+			usaHorarios       bool
+			st                string
+			observacao        sql.NullString
+			profissional      string
+			nomeSalao         string
+			servicoNome       string
+			servicoPreco      float64
+			servicoDuracao    int
+			servicoQuantidade int
 		)
 
 		if err := rows.Scan(
 			&id,
 			&inicioStr,
 			&duracaoMinutos,
+			&usaHorarios,
 			&st,
 			&observacao,
 			&profissional,
@@ -175,13 +179,17 @@ func (r *Repository) ListarAgendamentos(
 			ag := Agendamento{
 				ID:           id,
 				Salao:        nomeSalao,
-				Data:          inicio.Format("2006-01-02"),
-				Hora:          inicio.Format("15:04"),
-				HoraFim:       fim.Format("15:04"),
-				Status:         st,
-				Profissional:  profissional,
-				Servicos:      []ServicoAgendado{},
-				Inicio:        inicio,
+				Data:         inicio.Format("2006-01-02"),
+				UsaHorarios:  usaHorarios,
+				Status:       st,
+				Profissional: profissional,
+				Servicos:     []ServicoAgendado{},
+				Inicio:       inicio,
+			}
+
+			if usaHorarios {
+				ag.Hora = inicio.Format("15:04")
+				ag.HoraFim = fim.Format("15:04")
 			}
 
 			if observacao.Valid {
@@ -221,6 +229,7 @@ func (r *Repository) ListarAgendamentos(
 
 	return agendamentos, nil
 }
+
 
 // ============================================================
 // CANCELAR AGENDAMENTO GLOBAL

@@ -55,19 +55,36 @@ type ServicoPainel struct {
 	DuracaoMin int     `json:"duracao_min"`
 }
 
+// type AgendamentoPainel struct {
+// 	ID             int64           `json:"id"`
+// 	Hora           string          `json:"hora"`     // HH:MM
+// 	HoraFim        string          `json:"hora_fim"` // HH:MM
+// 	DuracaoMinutos int             `json:"duracao_minutos"`
+// 	Status         string          `json:"status"`
+// 	StatusLabel    string          `json:"status_label"`
+// 	ProfissionalID int64           `json:"profissional_id"`
+// 	Profissional   string          `json:"profissional"`
+// 	Cliente        ClientePainel   `json:"cliente"`
+// 	Servicos       []ServicoPainel `json:"servicos"`
+// 	PrecoTotal     float64         `json:"preco_total"`
+// 	Observacao     string          `json:"observacao"`
+// }
+
+
 type AgendamentoPainel struct {
-	ID             int64           `json:"id"`
-	Hora           string          `json:"hora"`     // HH:MM
-	HoraFim        string          `json:"hora_fim"` // HH:MM
-	DuracaoMinutos int             `json:"duracao_minutos"`
-	Status         string          `json:"status"`
-	StatusLabel    string          `json:"status_label"`
-	ProfissionalID int64           `json:"profissional_id"`
-	Profissional   string          `json:"profissional"`
-	Cliente        ClientePainel   `json:"cliente"`
-	Servicos       []ServicoPainel `json:"servicos"`
-	PrecoTotal     float64         `json:"preco_total"`
-	Observacao     string          `json:"observacao"`
+    ID             int64           `json:"id"`
+    Hora           string          `json:"hora"`
+    HoraFim        string          `json:"hora_fim"`
+    DuracaoMinutos int             `json:"duracao_minutos"`
+    UsaHorarios    bool            `json:"usa_horarios"`
+    Status         string          `json:"status"`
+    StatusLabel    string          `json:"status_label"`
+    ProfissionalID int64           `json:"profissional_id"`
+    Profissional   string          `json:"profissional"`
+    Cliente        ClientePainel   `json:"cliente"`
+    Servicos       []ServicoPainel `json:"servicos"`
+    PrecoTotal     float64         `json:"preco_total"`
+    Observacao     string          `json:"observacao"`
 }
 
 type ResumoDia struct {

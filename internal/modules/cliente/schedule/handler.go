@@ -155,7 +155,7 @@ func (h *Handler) Agendar(w http.ResponseWriter, r *http.Request) {
 			falha(
 				w,
 				http.StatusBadRequest,
-				"Informe salão, cliente, nome, telefone, profissional, serviço, data e horário.",
+				"Informe salão, cliente, nome, telefone, profissional, serviço e data.",
 			)
 		case errors.Is(err, ErrDataInvalida):
 			falha(w, http.StatusBadRequest, "Data inválida ou não disponível.")
@@ -175,8 +175,6 @@ func (h *Handler) Agendar(w http.ResponseWriter, r *http.Request) {
 			falha(w, http.StatusConflict, "Este horário está bloqueado para o profissional.")
 		case errors.Is(err, ErrHorarioIndisponivel):
 			falha(w, http.StatusConflict, "Horário indisponível. Escolha outro horário.")
-		case errors.Is(err, ErrProfissionalSemHorarios):
-			falha(w, http.StatusBadRequest, "Este profissional não trabalha com horários fixos.")
 		default:
 			log.Println("erro ao criar agendamento:", err)
 			falha(w, http.StatusInternalServerError, "Erro ao criar agendamento.")

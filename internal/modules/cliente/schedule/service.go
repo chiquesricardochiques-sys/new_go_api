@@ -686,35 +686,237 @@ func (s *Service) ServicosDoProfissional(
 	)
 }
 
+// func (s *Service) Agendar(
+//     ctx context.Context,
+//     req AgendarRequest,
+// ) (int64, error) {
+
+//     req.NomeCliente = strings.TrimSpace(req.NomeCliente)
+//     req.TelefoneCliente = strings.TrimSpace(req.TelefoneCliente)
+
+//     if req.SalaoID <= 0 ||
+//         req.IDCliente <= 0 ||
+//         req.ProfissionalID <= 0 ||
+//         req.Data == "" ||
+//         req.Hora == "" ||
+//         len(req.ServicoIDs) == 0 ||
+//         req.NomeCliente == "" ||
+//         req.TelefoneCliente == "" ||
+//         len([]rune(req.NomeCliente)) > 150 ||
+//         len([]rune(req.TelefoneCliente)) > 20 {
+
+//         return 0, ErrDadosInvalidos
+//     }
+
+//     // RESTANTE DA FUNÇÃO PERMANECE EXATAMENTE IGUAL.
+// 	data, err := validarData(req.Data)
+// 	if err != nil {
+// 		return 0, err
+// 	}
+
+// 	hora, err := validarHora(req.Hora)
+// 	if err != nil {
+// 		return 0, err
+// 	}
+
+// 	agora := time.Now()
+
+// 	inicioDeHoje := time.Date(
+// 		agora.Year(),
+// 		agora.Month(),
+// 		agora.Day(),
+// 		0, 0, 0, 0,
+// 		time.Local,
+// 	)
+
+// 	if data.Before(inicioDeHoje) {
+// 		return 0, ErrDataInvalida
+// 	}
+
+// 	profissional, err :=
+// 		s.repository.BuscarProfissional(
+// 			ctx,
+// 			req.SalaoID,
+// 			req.ProfissionalID,
+// 		)
+// 	if err != nil {
+// 		return 0, err
+// 	}
+
+// 	if !profissional.UsaHorarios {
+// 		return 0, ErrProfissionalSemHorarios
+// 	}
+
+// 	// Confere o cliente (uma única consulta).
+// 	authUserID, err :=
+// 		s.repository.BuscarClienteAuthUserID(
+// 			ctx,
+// 			req.IDCliente,
+// 		)
+// 	if err != nil {
+// 		return 0, err
+// 	}
+
+// 	// Confere que os serviços são do profissional e soma a duração.
+// 	servicos, duracaoTotal, err :=
+// 		s.repository.BuscarServicosSelecionados(
+// 			ctx,
+// 			req.SalaoID,
+// 			req.ProfissionalID,
+// 			req.ServicoIDs,
+// 		)
+// 	if err != nil {
+// 		return 0, err
+// 	}
+
+// 	if duracaoTotal <= 0 {
+// 		return 0, ErrServicoNaoEncontrado
+// 	}
+
+// 	grade, err :=
+// 		s.repository.BuscarGrade(
+// 			ctx,
+// 			req.SalaoID,
+// 			req.ProfissionalID,
+// 			diaSemana(data),
+// 		)
+// 	if errors.Is(err, ErrGradeNaoEncontrada) {
+// 		return 0, ErrHorarioIndisponivel
+// 	}
+
+// 	if err != nil {
+// 		return 0, err
+// 	}
+
+// 	if !grade.Abre {
+// 		return 0, ErrHorarioIndisponivel
+// 	}
+
+// 	minutoInicio :=
+// 		hora.Hour()*60 +
+// 			hora.Minute()
+
+// 	minutoAbertura :=
+// 		horaParaMinutos(grade.Abertura)
+
+// 	minutoFechamento :=
+// 		horaParaMinutos(grade.Fechamento)
+
+// 	if minutoInicio < minutoAbertura {
+// 		return 0, ErrHorarioIndisponivel
+// 	}
+
+// 	minutoFim :=
+// 		minutoInicio + duracaoTotal
+
+// 	if minutoFim > minutoFechamento {
+// 		return 0, ErrHorarioIndisponivel
+// 	}
+
+// 	if grade.PausaInicio != nil &&
+// 		grade.PausaFim != nil {
+
+// 		pausaInicio :=
+// 			horaParaMinutos(*grade.PausaInicio)
+
+// 		pausaFim :=
+// 			horaParaMinutos(*grade.PausaFim)
+
+// 		if minutoInicio < pausaFim &&
+// 			minutoFim > pausaInicio {
+// 			return 0, ErrHorarioIndisponivel
+// 		}
+// 	}
+
+// 	// Data e hora escolhidas pelo cliente (vai para hora_marcada).
+// 	horaMarcada := time.Date(
+// 		data.Year(),
+// 		data.Month(),
+// 		data.Day(),
+// 		hora.Hour(),
+// 		hora.Minute(),
+// 		0,
+// 		0,
+// 		time.Local,
+// 	)
+
+// 	// Fim previsto: só para conferir bloqueios de horário.
+// 	fimPrevisto := horaMarcada.Add(
+// 		time.Duration(duracaoTotal) * time.Minute,
+// 	)
+
+// 	// Hoje só vale para horários que ainda não passaram.
+// 	if data.Format("2006-01-02") ==
+// 		agora.Format("2006-01-02") {
+
+// 		if !horaMarcada.After(agora) {
+// 			return 0, ErrHorarioIndisponivel
+// 		}
+// 	}
+
+// 	diaBloqueado, err :=
+// 		s.repository.VerificarDiaBloqueado(
+// 			ctx,
+// 			req.ProfissionalID,
+// 			req.Data,
+// 		)
+// 	if err != nil {
+// 		return 0, err
+// 	}
+
+// 	if diaBloqueado {
+// 		return 0, ErrDiaBloqueado
+// 	}
+
+// 	horarioBloqueado, err :=
+// 		s.repository.VerificarHorarioBloqueado(
+// 			ctx,
+// 			req.ProfissionalID,
+// 			horaMarcada,
+// 			fimPrevisto,
+// 		)
+// 	if err != nil {
+// 		return 0, err
+// 	}
+
+// 	if horarioBloqueado {
+// 		return 0, ErrHorarioBloqueado
+// 	}
+
+// 	return s.repository.CriarAgendamento(
+// 		ctx,
+// 		req,
+// 		authUserID,
+// 		servicos,
+// 		horaMarcada,
+// 		duracaoTotal,
+// 	)
+// }
+
+
+
 func (s *Service) Agendar(
-    ctx context.Context,
-    req AgendarRequest,
+	ctx context.Context,
+	req AgendarRequest,
 ) (int64, error) {
 
-    req.NomeCliente = strings.TrimSpace(req.NomeCliente)
-    req.TelefoneCliente = strings.TrimSpace(req.TelefoneCliente)
+	req.NomeCliente = strings.TrimSpace(req.NomeCliente)
+	req.TelefoneCliente = strings.TrimSpace(req.TelefoneCliente)
 
-    if req.SalaoID <= 0 ||
-        req.IDCliente <= 0 ||
-        req.ProfissionalID <= 0 ||
-        req.Data == "" ||
-        req.Hora == "" ||
-        len(req.ServicoIDs) == 0 ||
-        req.NomeCliente == "" ||
-        req.TelefoneCliente == "" ||
-        len([]rune(req.NomeCliente)) > 150 ||
-        len([]rune(req.TelefoneCliente)) > 20 {
-
-        return 0, ErrDadosInvalidos
-    }
-
-    // RESTANTE DA FUNÇÃO PERMANECE EXATAMENTE IGUAL.
-	data, err := validarData(req.Data)
-	if err != nil {
-		return 0, err
+	// Valida os dados gerais, sem exigir a hora ainda.
+	if req.SalaoID <= 0 ||
+		req.IDCliente <= 0 ||
+		req.ProfissionalID <= 0 ||
+		req.Data == "" ||
+		len(req.ServicoIDs) == 0 ||
+		req.NomeCliente == "" ||
+		req.TelefoneCliente == "" ||
+		len([]rune(req.NomeCliente)) > 150 ||
+		len([]rune(req.TelefoneCliente)) > 20 {
+		return 0, ErrDadosInvalidos
 	}
 
-	hora, err := validarHora(req.Hora)
+	data, err := validarData(req.Data)
 	if err != nil {
 		return 0, err
 	}
@@ -733,31 +935,61 @@ func (s *Service) Agendar(
 		return 0, ErrDataInvalida
 	}
 
-	profissional, err :=
-		s.repository.BuscarProfissional(
-			ctx,
-			req.SalaoID,
-			req.ProfissionalID,
-		)
+	// Consulta a configuração verdadeira do profissional no banco.
+	profissional, err := s.repository.BuscarProfissional(
+		ctx,
+		req.SalaoID,
+		req.ProfissionalID,
+	)
 	if err != nil {
 		return 0, err
 	}
 
-	if !profissional.UsaHorarios {
-		return 0, ErrProfissionalSemHorarios
+	usaHorarios := profissional.UsaHorarios
+
+	// Por padrão, agendamento sem horário utiliza meia-noite
+	// como valor técnico nas colunas obrigatórias do banco.
+	horaMarcada := time.Date(
+		data.Year(),
+		data.Month(),
+		data.Day(),
+		0, 0, 0,
+		0,
+		time.Local,
+	)
+
+	var fimPrevisto time.Time
+
+	// Só valida horário, grade e bloqueios de horário
+	// quando o profissional trabalha com horários fixos.
+	if usaHorarios {
+		hora, err := validarHora(req.Hora)
+		if err != nil {
+			return 0, err
+		}
+
+		horaMarcada = time.Date(
+			data.Year(),
+			data.Month(),
+			data.Day(),
+			hora.Hour(),
+			hora.Minute(),
+			0,
+			0,
+			time.Local,
+		)
 	}
 
-	// Confere o cliente (uma única consulta).
-	authUserID, err :=
-		s.repository.BuscarClienteAuthUserID(
-			ctx,
-			req.IDCliente,
-		)
+	// Confere o cliente.
+	authUserID, err := s.repository.BuscarClienteAuthUserID(
+		ctx,
+		req.IDCliente,
+	)
 	if err != nil {
 		return 0, err
 	}
 
-	// Confere que os serviços são do profissional e soma a duração.
+	// Confere os serviços e calcula a duração total.
 	servicos, duracaoTotal, err :=
 		s.repository.BuscarServicosSelecionados(
 			ctx,
@@ -773,93 +1005,12 @@ func (s *Service) Agendar(
 		return 0, ErrServicoNaoEncontrado
 	}
 
-	grade, err :=
-		s.repository.BuscarGrade(
-			ctx,
-			req.SalaoID,
-			req.ProfissionalID,
-			diaSemana(data),
-		)
-	if errors.Is(err, ErrGradeNaoEncontrada) {
-		return 0, ErrHorarioIndisponivel
-	}
-
-	if err != nil {
-		return 0, err
-	}
-
-	if !grade.Abre {
-		return 0, ErrHorarioIndisponivel
-	}
-
-	minutoInicio :=
-		hora.Hour()*60 +
-			hora.Minute()
-
-	minutoAbertura :=
-		horaParaMinutos(grade.Abertura)
-
-	minutoFechamento :=
-		horaParaMinutos(grade.Fechamento)
-
-	if minutoInicio < minutoAbertura {
-		return 0, ErrHorarioIndisponivel
-	}
-
-	minutoFim :=
-		minutoInicio + duracaoTotal
-
-	if minutoFim > minutoFechamento {
-		return 0, ErrHorarioIndisponivel
-	}
-
-	if grade.PausaInicio != nil &&
-		grade.PausaFim != nil {
-
-		pausaInicio :=
-			horaParaMinutos(*grade.PausaInicio)
-
-		pausaFim :=
-			horaParaMinutos(*grade.PausaFim)
-
-		if minutoInicio < pausaFim &&
-			minutoFim > pausaInicio {
-			return 0, ErrHorarioIndisponivel
-		}
-	}
-
-	// Data e hora escolhidas pelo cliente (vai para hora_marcada).
-	horaMarcada := time.Date(
-		data.Year(),
-		data.Month(),
-		data.Day(),
-		hora.Hour(),
-		hora.Minute(),
-		0,
-		0,
-		time.Local,
+	// Dia bloqueado vale para os dois tipos de agendamento.
+	diaBloqueado, err := s.repository.VerificarDiaBloqueado(
+		ctx,
+		req.ProfissionalID,
+		req.Data,
 	)
-
-	// Fim previsto: só para conferir bloqueios de horário.
-	fimPrevisto := horaMarcada.Add(
-		time.Duration(duracaoTotal) * time.Minute,
-	)
-
-	// Hoje só vale para horários que ainda não passaram.
-	if data.Format("2006-01-02") ==
-		agora.Format("2006-01-02") {
-
-		if !horaMarcada.After(agora) {
-			return 0, ErrHorarioIndisponivel
-		}
-	}
-
-	diaBloqueado, err :=
-		s.repository.VerificarDiaBloqueado(
-			ctx,
-			req.ProfissionalID,
-			req.Data,
-		)
 	if err != nil {
 		return 0, err
 	}
@@ -868,19 +1019,72 @@ func (s *Service) Agendar(
 		return 0, ErrDiaBloqueado
 	}
 
-	horarioBloqueado, err :=
-		s.repository.VerificarHorarioBloqueado(
+	// Validações exclusivas de quem utiliza horários fixos.
+	if usaHorarios {
+		grade, err := s.repository.BuscarGrade(
 			ctx,
+			req.SalaoID,
 			req.ProfissionalID,
-			horaMarcada,
-			fimPrevisto,
+			diaSemana(data),
 		)
-	if err != nil {
-		return 0, err
-	}
+		if errors.Is(err, ErrGradeNaoEncontrada) {
+			return 0, ErrHorarioIndisponivel
+		}
+		if err != nil {
+			return 0, err
+		}
 
-	if horarioBloqueado {
-		return 0, ErrHorarioBloqueado
+		if !grade.Abre {
+			return 0, ErrHorarioIndisponivel
+		}
+
+		minutoInicio := horaMarcada.Hour()*60 + horaMarcada.Minute()
+		minutoAbertura := horaParaMinutos(grade.Abertura)
+		minutoFechamento := horaParaMinutos(grade.Fechamento)
+
+		if minutoInicio < minutoAbertura {
+			return 0, ErrHorarioIndisponivel
+		}
+
+		minutoFim := minutoInicio + duracaoTotal
+
+		if minutoFim > minutoFechamento {
+			return 0, ErrHorarioIndisponivel
+		}
+
+		if grade.PausaInicio != nil && grade.PausaFim != nil {
+			pausaInicio := horaParaMinutos(*grade.PausaInicio)
+			pausaFim := horaParaMinutos(*grade.PausaFim)
+
+			if minutoInicio < pausaFim && minutoFim > pausaInicio {
+				return 0, ErrHorarioIndisponivel
+			}
+		}
+
+		if data.Format("2006-01-02") == agora.Format("2006-01-02") {
+			if !horaMarcada.After(agora) {
+				return 0, ErrHorarioIndisponivel
+			}
+		}
+
+		fimPrevisto = horaMarcada.Add(
+			time.Duration(duracaoTotal) * time.Minute,
+		)
+
+		horarioBloqueado, err :=
+			s.repository.VerificarHorarioBloqueado(
+				ctx,
+				req.ProfissionalID,
+				horaMarcada,
+				fimPrevisto,
+			)
+		if err != nil {
+			return 0, err
+		}
+
+		if horarioBloqueado {
+			return 0, ErrHorarioBloqueado
+		}
 	}
 
 	return s.repository.CriarAgendamento(
@@ -890,5 +1094,6 @@ func (s *Service) Agendar(
 		servicos,
 		horaMarcada,
 		duracaoTotal,
+		usaHorarios,
 	)
 }

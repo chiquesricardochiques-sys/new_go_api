@@ -33,12 +33,14 @@ type ServicoAgendado struct {
 	Quantidade  int     `json:"quantidade"`
 }
 
+
 type Agendamento struct {
 	ID           int64              `json:"id"`
 	Salao        string             `json:"salao"`
 	Data         string             `json:"data"`
 	Hora         string             `json:"hora"`
 	HoraFim      string             `json:"hora_fim"`
+	UsaHorarios  bool               `json:"usa_horarios"`
 	Status       string             `json:"status"`
 	Observacoes  *string            `json:"observacoes"`
 	Profissional string             `json:"profissional"`
@@ -49,6 +51,7 @@ type Agendamento struct {
 
 	Inicio time.Time `json:"-"`
 }
+
 
 type ListarData struct {
 	Textos       map[string]string `json:"textos"`

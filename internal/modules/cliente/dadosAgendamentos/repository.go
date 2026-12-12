@@ -20,6 +20,7 @@ func NewRepository(db *sql.DB) *Repository {
 //
 // O JOIN com clientes_auth_vinculos garante que o agendamento pertence ao
 // cliente informado: se for de outro cliente, a consulta não retorna linha.
+
 func (r *Repository) BuscarAgendamento(
 	ctx context.Context,
 	req *DadosRequest,
@@ -30,7 +31,15 @@ func (r *Repository) BuscarAgendamento(
 			a.id,
 			a.status,
 			DATE_FORMAT(a.hora_marcada, '%Y-%m-%d'),
-			TIME_FORMAT(a.hora_marcada, '%H:%i'),
+
+			CASE
+				WHEN COALESCE(a.usa_horarios, 1) = 1
+				THEN TIME_FORMAT(a.hora_marcada, '%H:%i')
+				ELSE ''
+			END,
+
+			COALESCE(a.usa_horarios, 1),
+
 			a.duracao_minutos,
 			a.observacao,
 			DATE_FORMAT(a.created_at, '%Y-%m-%d %H:%i'),
@@ -88,6 +97,7 @@ func (r *Repository) BuscarAgendamento(
 		&dados.Status,
 		&dados.Data,
 		&dados.Hora,
+		&dados.UsaHorarios,
 		&dados.DuracaoMinutos,
 		&observacao,
 		&dados.CriadoEm,
@@ -136,8 +146,15 @@ func (r *Repository) BuscarAgendamento(
 	dados.Salao.Estado =
 		estado.String
 
+	// Segurança adicional: não entregar hora técnica
+	// para agendamentos que não utilizam horários.
+	if !dados.UsaHorarios {
+		dados.Hora = ""
+	}
+
 	return &dados, nil
 }
+
 
 // BuscarServicos devolve os serviços escolhidos, como foram gravados no
 // momento do agendamento (nome, preço e duração do snapshot), com a
