@@ -367,8 +367,8 @@ func (r *Repository) BuscarGrade(
 
 	var grade Grade
 	var abre int
-	var abertura string
-	var fechamento string
+	var abertura sql.NullString
+	var fechamento sql.NullString
 	var pausaInicio sql.NullString
 	var pausaFim sql.NullString
 
@@ -395,8 +395,14 @@ func (r *Repository) BuscarGrade(
 	}
 
 	grade.Abre = abre == 1
-	grade.Abertura = abertura
-	grade.Fechamento = fechamento
+
+	if abertura.Valid {
+		grade.Abertura = abertura.String
+	}
+
+	if fechamento.Valid {
+		grade.Fechamento = fechamento.String
+	}
 
 	if pausaInicio.Valid {
 		valor := pausaInicio.String
@@ -410,7 +416,6 @@ func (r *Repository) BuscarGrade(
 
 	return &grade, nil
 }
-
 func (r *Repository) VerificarDiaBloqueado(
 	ctx context.Context,
 	profissionalID int64,
